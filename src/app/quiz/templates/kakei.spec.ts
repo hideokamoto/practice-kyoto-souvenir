@@ -1,7 +1,9 @@
-import { mulberry32 } from '../rng';
+import { mulberry32 } from '../lib/rng';
 import { answerOf, expectWellFormed } from '../testing/invariants';
 import { kakei, meta } from '../testing/fixtures';
-import type { Datasets } from '../question';
+import type { KakeiItem } from '../../data/types';
+import type { Datasets, Question } from '../question';
+import { describeEach } from '../testing/cases';
 import { KAKEI_TEMPLATES } from './kakei';
 
 const t = (id: string) => KAKEI_TEMPLATES.find((x) => x.id === id)!;
@@ -36,66 +38,82 @@ const data: Datasets = {
   kakei: { meta: [meta('kakei')], period: '2023年（令和5年）～2025年（令和7年）平均', items },
 };
 
-describe('kakei.first（京都市が 1 位の品目）', () => {
-  const tpl = t('kakei.first');
+const first = t('kakei.first');
+const rank = t('kakei.rank');
+const topCity = t('kakei.topCity');
 
-  it('同じ measure で、京都市が下位半分の品目を誤答にする', () => {
-    for (let seed = 0; seed < 30; seed++) {
-      const q = tpl.build(items[0], data, mulberry32(seed))!;
-      expectWellFormed(q, S);
-      expect(answerOf(q)).toBe('牛肉');
-      for (const c of q.choices.filter((c) => c !== '牛肉')) {
-        expect(['コーヒー・ココア', 'まぐろ', 'かつお', 'しじみ']).toContain(c);
-      }
-      expect(q.prompt).toContain('支出金額');
-      expect(q.prompt).toContain('52');
-      expect(q.explanation).toContain('2023年');
-    }
-  });
+/** 京都市が下位半分の、金額の品目 */
+const LOW_AMOUNT_ITEMS = ['コーヒー・ココア', 'まぐろ', 'かつお', 'しじみ'];
 
-  it('数量の品目は「購入数量」で聞き、誤答が足りなければ作らない', () => {
-    expect(tpl.build(items[9], data, mulberry32(1))).toBeNull();
-  });
+function expectAmountPrompt(prompt: string, explanation: string): void {
+  expect(prompt).toContain('支出金額');
+  expect(prompt).toContain('52');
+  expect(explanation).toContain('2023年');
+}
 
-  it('正解と名前が包含関係にある品目は誤答にしない', () => {
-    const q = tpl.build(
-      kakei({ item: 'コーヒー', kyotoRank: 1, top: { city: '京都市', value: 1 } }),
-      data,
-      mulberry32(4),
-    );
-    expect(q?.choices ?? []).not.toContain('コーヒー・ココア');
-  });
-});
+function expectBeef(q: Question): void {
+  const { choices, prompt, explanation } = q;
+  expectWellFormed(q, S);
+  expect(answerOf(q)).toBe('牛肉');
+  for (const c of choices.filter((c) => c !== '牛肉')) expect(LOW_AMOUNT_ITEMS).toContain(c);
+  expectAmountPrompt(prompt, explanation);
+}
 
-describe('kakei.rank（京都市の順位帯）', () => {
-  const tpl = t('kakei.rank');
+function lowRankDistractors(): void {
+  for (let seed = 0; seed < 30; seed++) expectBeef(first.build(items[0], data, mulberry32(seed))!);
+}
 
-  it('4 つの順位帯から選ぶ', () => {
-    const q = tpl.build(items[2], data, mulberry32(1))!;
-    expectWellFormed(q, S);
-    expect(answerOf(q)).toBe('1〜5位');
-    expect(q.explanation).toContain('3位');
-    expect(q.explanation).toContain('神戸市');
-    const q2 = tpl.build(items[7], data, mulberry32(1))!;
-    expect(answerOf(q2)).toBe('31〜52位');
-  });
-});
+function quantityNeedsDistractors(): void {
+  expect(first.build(items[9], data, mulberry32(1))).toBeNull();
+}
 
-describe('kakei.topCity（1 位の都市）', () => {
-  const tpl = t('kakei.topCity');
+function skipsContainedNames(): void {
+  const coffee = kakei({ item: 'コーヒー', kyotoRank: 1, top: { city: '京都市', value: 1 } });
+  const q = first.build(coffee, data, mulberry32(4));
+  expect(q?.choices ?? []).not.toContain('コーヒー・ココア');
+}
 
-  it('京都市が 2〜3 位の品目で、1 位の都市を当てる。京都市は必ず誤答に入る', () => {
-    expect(
-      tpl
-        .candidates(data)
-        .map((i) => i.item)
-        .sort(),
-    ).toEqual(['コーヒー', 'パン']);
-    for (let seed = 0; seed < 20; seed++) {
-      const q = tpl.build(items[2], data, mulberry32(seed))!;
-      expectWellFormed(q, S);
-      expect(answerOf(q)).toBe('神戸市');
-      expect(q.choices).toContain('京都市');
-    }
-  });
-});
+function expectBreadBand(q: Question): void {
+  const { explanation } = q;
+  expectWellFormed(q, S);
+  expect(answerOf(q)).toBe('1〜5位');
+  expect(explanation).toContain('3位');
+  expect(explanation).toContain('神戸市');
+}
+
+function fourBands(): void {
+  expectBreadBand(rank.build(items[2], data, mulberry32(1))!);
+  const q2 = rank.build(items[7], data, mulberry32(1))!;
+  expect(answerOf(q2)).toBe('31〜52位');
+}
+
+const itemNames = (xs: readonly KakeiItem[]) => xs.map((i) => i.item).sort();
+
+function expectKobe(q: Question): void {
+  const { choices } = q;
+  expectWellFormed(q, S);
+  expect(answerOf(q)).toBe('神戸市');
+  expect(choices).toContain('京都市');
+}
+
+function topCityWithKyoto(): void {
+  expect(itemNames(topCity.candidates(data))).toEqual(['コーヒー', 'パン']);
+  for (let seed = 0; seed < 20; seed++)
+    expectKobe(topCity.build(items[2], data, mulberry32(seed))!);
+}
+
+describeEach([
+  [
+    'kakei.first（京都市が 1 位の品目）',
+    [
+      ['同じ measure で、京都市が下位半分の品目を誤答にする', lowRankDistractors],
+      ['数量の品目は「購入数量」で聞き、誤答が足りなければ作らない', quantityNeedsDistractors],
+      ['正解と名前が包含関係にある品目は誤答にしない', skipsContainedNames],
+    ],
+  ],
+  ['kakei.rank（京都市の順位帯）', [['4 つの順位帯から選ぶ', fourBands]]],
+  [
+    'kakei.topCity（1 位の都市）',
+    [['京都市が 2〜3 位の品目で、1 位の都市を当てる。京都市は必ず誤答に入る', topCityWithKyoto]],
+  ],
+]);

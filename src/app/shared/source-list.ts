@@ -18,21 +18,7 @@ import type { SourceMeta } from '../data/types';
       </div>
     }
   `,
-  styles: `
-    h3 {
-      margin: 0 0 0.2rem;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    ul {
-      margin: 0;
-      padding-left: 1.1rem;
-      font-size: 0.85rem;
-    }
-    li {
-      overflow-wrap: anywhere;
-    }
-  `,
+  styleUrl: './source-list.css',
 })
 export class SourceList {
   readonly sources = input.required<readonly SourceMeta[]>();

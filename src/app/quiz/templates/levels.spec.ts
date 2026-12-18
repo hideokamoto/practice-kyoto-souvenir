@@ -1,11 +1,13 @@
 // 難易度（かんたん・ふつう・むずかしい）による作り分けの規則。
 // 型は全段階で同じ。難しさは「選択肢の紛らわしさ」と「題材の有名さ」で変える。
-import type { SangyoIndicator } from '../../data/types';
+import type { Kanko, SangyoIndicator } from '../../data/types';
 import { MODES } from '../game';
 import { LEVELS, type Datasets, type Level, type Question } from '../question';
-import { mulberry32 } from '../rng';
+import { mulberry32 } from '../lib/rng';
 import { answerOf, expectWellFormed } from '../testing/invariants';
 import { kakei, kanko, meisho, meta, omiyage, shaji } from '../testing/fixtures';
+import { describeEach } from '../testing/cases';
+import type { AnyTemplate } from './shared/common';
 import { KAKEI_TEMPLATES } from './kakei';
 import { distanceKm, KANKO_TEMPLATES, wardCentroids } from './kanko';
 import { MEISHO_TEMPLATES } from './meisho';
@@ -23,13 +25,18 @@ const ALL = [
 ];
 const t = (id: string) => ALL.find((x) => x.id === id)!;
 
+const isQuestion = (q: Question | null): q is Question => q !== null;
+const seeds = (n: number) => Array.from({ length: n }, (_, s) => s);
+
+/** seed を 0〜n-1 と変えて作り、作れた問題だけを返す */
+const built = (id: string, e: unknown, d: Datasets, level: Level, n: number) =>
+  seeds(n)
+    .map((s) => t(id).build(e, d, mulberry32(s), level))
+    .filter(isQuestion);
+
 /** seed を変えて作れた問題を集める */
 function many(id: string, e: unknown, d: Datasets, level: Level, n = 30): Question[] {
-  const out: Question[] = [];
-  for (let s = 0; s < n; s++) {
-    const q = t(id).build(e, d, mulberry32(s), level);
-    if (q) out.push(q);
-  }
+  const out = built(id, e, d, level, n);
   expect(out.length, `${id}/${level} が 1 問も作れない`).toBeGreaterThan(0);
   return out;
 }
@@ -58,7 +65,7 @@ const omiyageItems = [
 const ERAS = ['飛鳥', '奈良', '平安', '鎌倉', '南北朝', '室町', '桃山', '江戸'];
 const meishoItems = [
   ...ERAS.map((era, i) =>
-    meisho({ id: `m${i}`, name: `寺${i}　本堂`, era, designation: '重要文化財', ward: '東山' }),
+    meisho({ id: `m${i}`, name: `寺${i}\u3000本堂`, era, designation: '重要文化財', ward: '東山' }),
   ),
   meisho({
     id: 'c1',
@@ -199,246 +206,309 @@ const SOURCES = ['kyoto-navi', 'kyoto-kanko', 'kakei', 'wikidata', 'commons', 'n
 
 // ---------- 共通 ----------
 
-describe('難易度: 共通', () => {
-  it('難易度は 3 段階', () => {
-    expect(LEVELS).toEqual(['easy', 'normal', 'hard']);
-  });
+function threeLevels(): void {
+  expect(LEVELS).toEqual(['easy', 'normal', 'hard']);
+}
 
-  it('難易度を省略したら「ふつう」と同じ問題になる', () => {
-    for (const tpl of ALL) {
-      const c = tpl.candidates(d);
-      if (c.length === 0) continue;
-      expect(tpl.build(c[0], d, mulberry32(7))).toEqual(
-        tpl.build(c[0], d, mulberry32(7), 'normal'),
-      );
-    }
-  });
+/** 最初の出題対象で、難易度を省略した問題と「ふつう」の問題が同じ（対象が無ければ何もしない） */
+function expectDefaultNormal(tpl: AnyTemplate): void {
+  for (const e of tpl.candidates(d).slice(0, 1))
+    expect(tpl.build(e, d, mulberry32(7))).toEqual(tpl.build(e, d, mulberry32(7), 'normal'));
+}
 
-  it('どの難易度でも、作った問題は正しい形', () => {
-    for (const level of LEVELS) {
-      for (const tpl of ALL) {
-        for (const e of tpl.candidates(d, level)) {
-          const q = tpl.build(e, d, mulberry32(3), level);
-          if (q) expectWellFormed(q, SOURCES);
-        }
-      }
-    }
-  });
-});
+function defaultIsNormal(): void {
+  for (const tpl of ALL) expectDefaultNormal(tpl);
+}
+
+function expectIfBuilt(q: Question | null): void {
+  if (q) expectWellFormed(q, SOURCES);
+}
+
+function expectTemplateWellFormed(tpl: AnyTemplate, level: Level): void {
+  for (const e of tpl.candidates(d, level)) expectIfBuilt(tpl.build(e, d, mulberry32(3), level));
+}
+
+function allWellFormed(): void {
+  for (const level of LEVELS) for (const tpl of ALL) expectTemplateWellFormed(tpl, level);
+}
 
 // ---------- お土産・名所 ----------
 
-describe('説明文から名前を当てる', () => {
-  it('かんたんは別の種類のものを誤答にする（お土産）', () => {
-    for (const q of many('omiyage.describe', omiyageItems[0], d, 'easy')) {
-      for (const w of wrongs(q))
-        expect(omiyageItems.find((o) => o.name === w)!.genre).not.toBe('meibutsu');
-    }
-  });
+/** 誤答 ws は、どれも pool の中で genre 以外の種類 */
+function expectOtherGenre(ws: string[], pool: { name: string; genre: string }[], genre: string) {
+  for (const w of ws) expect(pool.find((o) => o.name === w)!.genre).not.toBe(genre);
+}
 
-  it('むずかしいは引用を最初の 1 文だけにする', () => {
-    for (const q of many('omiyage.describe', omiyageItems[0], d, 'hard')) {
-      expect(q.quote!.replace(/。$/, '')).not.toContain('。');
-    }
-  });
+function easyOtherOmiyage(): void {
+  for (const q of many('omiyage.describe', omiyageItems[0], d, 'easy'))
+    expectOtherGenre(wrongs(q), omiyageItems, 'meibutsu');
+}
 
-  it('かんたんは別の種類の名所を誤答にする（名所）', () => {
-    for (const q of many('meisho.describe', meishoItems[0], d, 'easy')) {
-      for (const w of wrongs(q))
-        expect(meishoItems.find((m) => m.name === w)!.genre).not.toBe('kenzobutsu');
-    }
-  });
-});
+function hardFirstSentence(): void {
+  for (const q of many('omiyage.describe', omiyageItems[0], d, 'hard'))
+    expect(q.quote!.replace(/。$/, '')).not.toContain('。');
+}
 
-describe('読み', () => {
-  const lenOf = (s: string) => [...s].length;
-  it('かんたんは文字数が 2 以上違う読みを、むずかしいは 1 以内の読みを誤答にする', () => {
-    for (const q of many('omiyage.kana', omiyageItems[0], d, 'easy')) {
-      for (const w of wrongs(q)) expect(Math.abs(lenOf(w) - 3)).toBeGreaterThanOrEqual(2);
-    }
-    for (const q of many('omiyage.kana', omiyageItems[0], d, 'hard')) {
-      for (const w of wrongs(q)) expect(Math.abs(lenOf(w) - 3)).toBeLessThanOrEqual(1);
-    }
-  });
-});
+function easyOtherMeisho(): void {
+  for (const q of many('meisho.describe', meishoItems[0], d, 'easy'))
+    expectOtherGenre(wrongs(q), meishoItems, 'kenzobutsu');
+}
 
-describe('名所の時代', () => {
-  it('かんたんは 2 時代以上離れた時代、むずかしいは近い 3 時代を誤答にする', () => {
-    const edo = meishoItems[7]; // 江戸
-    for (const q of many('meisho.era', edo, d, 'easy')) {
-      for (const w of wrongs(q))
-        expect(7 - ERAS.indexOf(w.replace('時代', ''))).toBeGreaterThanOrEqual(2);
-    }
-    for (const q of many('meisho.era', edo, d, 'hard')) {
-      expect(wrongs(q).sort()).toEqual(['南北朝時代', '室町時代', '桃山時代'].sort());
-    }
-  });
-});
+const lenOf = (s: string) => [...s].length;
 
-describe('何区？', () => {
-  it('かんたんは遠い区、むずかしいは近い区を誤答にする（区の中心は観光施設の座標の平均）', () => {
-    const c = wardCentroids(d);
-    const dist = (w: string) =>
-      distanceKm(c.get('東山' as never)!, c.get(w.replace('区', '') as never)!);
-    const easy = many('kanko.ward', kankoItems[11], d, 'easy').flatMap(wrongs).map(dist);
-    const hard = many('kanko.ward', kankoItems[11], d, 'hard').flatMap(wrongs).map(dist);
-    expect(Math.max(...hard)).toBeLessThan(Math.min(...easy));
-  });
+function kanaLengths(): void {
+  for (const q of many('omiyage.kana', omiyageItems[0], d, 'easy'))
+    for (const w of wrongs(q)) expect(Math.abs(lenOf(w) - 3)).toBeGreaterThanOrEqual(2);
+  for (const q of many('omiyage.kana', omiyageItems[0], d, 'hard'))
+    for (const w of wrongs(q)) expect(Math.abs(lenOf(w) - 3)).toBeLessThanOrEqual(1);
+}
 
-  it('観光施設の「何区？」は寺社などの名所だけ（店は出さない）', () => {
-    for (const level of LEVELS) {
-      expect(
-        t('kanko.ward')
-          .candidates(d, level)
-          .map((k: { name: string }) => k.name),
-      ).not.toContain('京料理　ある店');
-    }
-  });
-});
+/** 江戸（ERAS の 7 番目）から 2 時代以上離れている */
+function expectErasApart(ws: string[]): void {
+  for (const w of ws) expect(7 - ERAS.indexOf(w.replace('時代', ''))).toBeGreaterThanOrEqual(2);
+}
+
+function eraDistance(): void {
+  const edo = meishoItems[7]; // 江戸
+  for (const q of many('meisho.era', edo, d, 'easy')) expectErasApart(wrongs(q));
+  for (const q of many('meisho.era', edo, d, 'hard'))
+    expect(wrongs(q).sort()).toEqual(['南北朝時代', '室町時代', '桃山時代'].sort());
+}
+
+/** 区の中心 c で、東山区から区 w（「〇〇区」）までの距離 */
+const fromHigashiyama = (c: Map<string, { lat: number; lon: number }>) => (w: string) =>
+  distanceKm(c.get('東山' as never)!, c.get(w.replace('区', '') as never)!);
+
+function wardDistance(): void {
+  const dist = fromHigashiyama(wardCentroids(d));
+  const easy = many('kanko.ward', kankoItems[11], d, 'easy').flatMap(wrongs).map(dist);
+  const hard = many('kanko.ward', kankoItems[11], d, 'hard').flatMap(wrongs).map(dist);
+  expect(Math.max(...hard)).toBeLessThan(Math.min(...easy));
+}
+
+const namesOf = (xs: readonly { name: string }[]) => xs.map((x) => x.name);
+
+function landmarksOnly(): void {
+  for (const level of LEVELS)
+    expect(namesOf(t('kanko.ward').candidates(d, level))).not.toContain('京料理　ある店');
+}
 
 // ---------- 家計調査 ----------
 
-describe('京都市が 1 位の品目', () => {
-  it('かんたんは京都市が 40 位以下、むずかしいは 2〜5 位の品目を誤答にする', () => {
-    const rank = (w: string) => kakeiItems.find((i) => i.item === w)!.kyotoRank;
-    for (const q of many('kakei.first', kakeiItems[0], d, 'easy')) {
-      for (const w of wrongs(q)) expect(rank(w)).toBeGreaterThanOrEqual(40);
-    }
-    for (const q of many('kakei.first', kakeiItems[0], d, 'hard')) {
-      for (const w of wrongs(q)) expect(rank(w)).toBeLessThanOrEqual(5);
-    }
-  });
-});
+const kakeiRank = (w: string) => kakeiItems.find((i) => i.item === w)!.kyotoRank;
 
-describe('京都市の順位', () => {
-  it('かんたんは上半分か下半分の 2 択、むずかしいは順位そのものの 4 択（前後 3 位以内）', () => {
-    const pan = kakeiItems[kakeiItems.length - 1]; // 20 位
-    for (const q of many('kakei.rank', pan, d, 'easy')) {
-      expect([...q.choices].sort()).toEqual(['1〜26位', '27〜52位']);
-      expect(answerOf(q)).toBe('1〜26位');
-    }
-    for (const q of many('kakei.rank', pan, d, 'hard')) {
-      expect(answerOf(q)).toBe('20位');
-      for (const w of wrongs(q))
-        expect(Math.abs(Number.parseInt(w, 10) - 20)).toBeLessThanOrEqual(3);
-    }
-  });
-});
+function firstByRank(): void {
+  for (const q of many('kakei.first', kakeiItems[0], d, 'easy'))
+    for (const w of wrongs(q)) expect(kakeiRank(w)).toBeGreaterThanOrEqual(40);
+  for (const q of many('kakei.first', kakeiItems[0], d, 'hard'))
+    for (const w of wrongs(q)) expect(kakeiRank(w)).toBeLessThanOrEqual(5);
+}
+
+function expectHalves(q: Question): void {
+  const { choices } = q;
+  expect([...choices].sort()).toEqual(['1〜26位', '27〜52位']);
+  expect(answerOf(q)).toBe('1〜26位');
+}
+
+function expectNearRank(q: Question): void {
+  expect(answerOf(q)).toBe('20位');
+  for (const w of wrongs(q)) expect(Math.abs(Number.parseInt(w, 10) - 20)).toBeLessThanOrEqual(3);
+}
+
+function rankChoices(): void {
+  const pan = kakeiItems[kakeiItems.length - 1]; // 20 位
+  for (const q of many('kakei.rank', pan, d, 'easy')) expectHalves(q);
+  for (const q of many('kakei.rank', pan, d, 'hard')) expectNearRank(q);
+}
 
 // ---------- 観光施設 ----------
 
-describe('航空写真', () => {
-  it('かんたんは 5km 以上離れた施設、むずかしいは 1.5〜4km の施設を誤答にする', () => {
-    const kiyomizu = kankoItems[11];
-    const km = (w: string) =>
-      distanceKm(
-        kiyomizu,
-        kankoItems.find((k) => k.name === w)!,
-      );
-    for (const q of many('kanko.aerial', kiyomizu, d, 'easy'))
-      for (const w of wrongs(q)) expect(km(w)).toBeGreaterThanOrEqual(5);
-    for (const q of many('kanko.aerial', kiyomizu, d, 'hard')) {
-      for (const w of wrongs(q)) {
-        expect(km(w)).toBeGreaterThanOrEqual(1.5);
-        expect(km(w)).toBeLessThanOrEqual(4);
-      }
-    }
-  });
-});
+const KIYOMIZU = kankoItems[11];
 
-describe('いちばん近い名所', () => {
-  it('かんたんは誤答が 3 倍以上遠く、むずかしいは誤答も近い（2.5 倍か 3km 以内）', () => {
-    const kiyomizu = kankoItems[11];
-    const km = (w: string) =>
-      distanceKm(
-        kiyomizu,
-        kankoItems.find((k) => k.name === w)!,
-      );
-    for (const q of many('kanko.nearest', kiyomizu, d, 'easy')) {
-      const a = km(answerOf(q));
-      for (const w of wrongs(q)) expect(km(w)).toBeGreaterThanOrEqual(a * 3);
-    }
-    for (const q of many('kanko.nearest', kiyomizu, d, 'hard')) {
-      const a = km(answerOf(q));
-      for (const w of wrongs(q)) {
-        expect(km(w)).toBeGreaterThanOrEqual(a * 1.6);
-        expect(km(w)).toBeLessThanOrEqual(Math.max(3, a * 2.5));
-      }
-    }
-  });
-});
+/** from から、名前が w の観光施設までの距離 */
+const kankoKm = (from: Kanko) => (w: string) =>
+  distanceKm(
+    from,
+    kankoItems.find((k) => k.name === w)!,
+  );
+const fromKiyomizu = kankoKm(KIYOMIZU);
+
+function expectWithin(v: number, min: number, max: number): void {
+  expect(v).toBeGreaterThanOrEqual(min);
+  expect(v).toBeLessThanOrEqual(max);
+}
+
+function aerialDistance(): void {
+  for (const q of many('kanko.aerial', KIYOMIZU, d, 'easy'))
+    for (const w of wrongs(q)) expect(fromKiyomizu(w)).toBeGreaterThanOrEqual(5);
+  for (const q of many('kanko.aerial', KIYOMIZU, d, 'hard'))
+    for (const w of wrongs(q)) expectWithin(fromKiyomizu(w), 1.5, 4);
+}
+
+function expectEasyNearest(q: Question): void {
+  const a = fromKiyomizu(answerOf(q));
+  for (const w of wrongs(q)) expect(fromKiyomizu(w)).toBeGreaterThanOrEqual(a * 3);
+}
+
+function expectHardNearest(q: Question): void {
+  const a = fromKiyomizu(answerOf(q));
+  for (const w of wrongs(q)) expectWithin(fromKiyomizu(w), a * 1.6, Math.max(3, a * 2.5));
+}
+
+function nearestRatio(): void {
+  for (const q of many('kanko.nearest', KIYOMIZU, d, 'easy')) expectEasyNearest(q);
+  for (const q of many('kanko.nearest', KIYOMIZU, d, 'hard')) expectHardNearest(q);
+}
 
 // ---------- 寺社 ----------
 
-describe('寺社の写真', () => {
-  it('かんたんは有名な寺社（言語版 10 以上）、ふつうは 3 以上、むずかしいは全部', () => {
-    const fame = (level: Level) =>
-      t('shaji.photo')
-        .candidates(d, level)
-        .map((s: { sitelinks: number }) => s.sitelinks);
-    expect(Math.min(...fame('easy'))).toBeGreaterThanOrEqual(10);
-    expect(Math.min(...fame('normal'))).toBeGreaterThanOrEqual(3);
-    expect(fame('hard').length).toBe(shajiItems.length);
-  });
+const photoFame = (level: Level) =>
+  t('shaji.photo')
+    .candidates(d, level)
+    .map((s: { sitelinks: number }) => s.sitelinks);
 
-  it('むずかしいは近く（3km 以内）の同じ種類の寺社を誤答にする', () => {
-    const kiyomizu = shajiItems[0];
-    for (const q of many('shaji.photo', kiyomizu, d, 'hard')) {
-      for (const w of wrongs(q)) {
-        const km = distanceKm(
-          kiyomizu,
-          shajiItems.find((s) => s.name === w)!,
-        );
-        expect(km).toBeGreaterThanOrEqual(0.5);
-        expect(km).toBeLessThanOrEqual(3);
-      }
-    }
-  });
-});
+function fameByLevel(): void {
+  expect(Math.min(...photoFame('easy'))).toBeGreaterThanOrEqual(10);
+  expect(Math.min(...photoFame('normal'))).toBeGreaterThanOrEqual(3);
+  expect(photoFame('hard').length).toBe(shajiItems.length);
+}
 
-describe('世界遺産の構成資産', () => {
-  it('かんたんは無名な寺社（言語版 3 以下）、むずかしいは有名な寺社（10 以上）を誤答にする', () => {
-    const fame = (w: string) => shajiItems.find((s) => s.name === w)!.sitelinks;
-    for (const q of many('shaji.worldHeritage', shajiItems[0], d, 'easy'))
-      for (const w of wrongs(q)) expect(fame(w)).toBeLessThanOrEqual(3);
-    for (const q of many('shaji.worldHeritage', shajiItems[0], d, 'hard'))
-      for (const w of wrongs(q)) expect(fame(w)).toBeGreaterThanOrEqual(10);
-  });
-});
+const shajiKm = (w: string) =>
+  distanceKm(
+    shajiItems[0],
+    shajiItems.find((s) => s.name === w)!,
+  );
+
+function hardNearbyShaji(): void {
+  for (const q of many('shaji.photo', shajiItems[0], d, 'hard'))
+    for (const w of wrongs(q)) expectWithin(shajiKm(w), 0.5, 3);
+}
+
+const shajiFame = (w: string) => shajiItems.find((s) => s.name === w)!.sitelinks;
+
+function heritageFame(): void {
+  for (const q of many('shaji.worldHeritage', shajiItems[0], d, 'easy'))
+    for (const w of wrongs(q)) expect(shajiFame(w)).toBeLessThanOrEqual(3);
+  for (const q of many('shaji.worldHeritage', shajiItems[0], d, 'hard'))
+    for (const w of wrongs(q)) expect(shajiFame(w)).toBeGreaterThanOrEqual(10);
+}
 
 // ---------- 産業 ----------
 
-describe('全国 1 位の都道府県', () => {
-  it('かんたんは下位半分、むずかしいは 2〜4 位の都道府県を誤答にする', () => {
-    const rank = (p: string) => prefs.indexOf(p) + 1;
-    for (const q of many('sangyo.first', sake, d, 'easy'))
-      for (const w of wrongs(q)) expect(rank(w)).toBeGreaterThan(5);
-    for (const q of many('sangyo.first', sake, d, 'hard'))
-      for (const w of wrongs(q)) expect(rank(w)).toBeLessThanOrEqual(4);
-  });
-});
+const prefOrder = (p: string) => prefs.indexOf(p) + 1;
 
-describe('京都府の順位', () => {
-  it('かんたんは 5 位以上離れた順位、むずかしいは前後 2 位以内を誤答にする', () => {
-    for (const q of many('sangyo.kyotoRank', sake, d, 'easy')) {
-      expect(answerOf(q)).toBe('2位');
-      for (const w of wrongs(q))
-        expect(Math.abs(Number.parseInt(w, 10) - 2)).toBeGreaterThanOrEqual(5);
-    }
-    for (const q of many('sangyo.kyotoRank', sake, d, 'hard')) {
-      for (const w of wrongs(q))
-        expect(Math.abs(Number.parseInt(w, 10) - 2)).toBeLessThanOrEqual(2);
-    }
-  });
-});
+function firstPrefs(): void {
+  for (const q of many('sangyo.first', sake, d, 'easy'))
+    for (const w of wrongs(q)) expect(prefOrder(w)).toBeGreaterThan(5);
+  for (const q of many('sangyo.first', sake, d, 'hard'))
+    for (const w of wrongs(q)) expect(prefOrder(w)).toBeLessThanOrEqual(4);
+}
+
+const rankGap = (w: string) => Math.abs(Number.parseInt(w, 10) - 2);
+
+function expectFarRanks(q: Question): void {
+  expect(answerOf(q)).toBe('2位');
+  for (const w of wrongs(q)) expect(rankGap(w)).toBeGreaterThanOrEqual(5);
+}
+
+function kyotoRankGap(): void {
+  for (const q of many('sangyo.kyotoRank', sake, d, 'easy')) expectFarRanks(q);
+  for (const q of many('sangyo.kyotoRank', sake, d, 'hard'))
+    for (const w of wrongs(q)) expect(rankGap(w)).toBeLessThanOrEqual(2);
+}
 
 // ---------- モード ----------
 
-describe('モード', () => {
-  it('かんたん・ふつう・むずかしい・今日の5問の 4 つで、どれも全部の型を使う', () => {
-    expect(MODES.map((m) => m.id)).toEqual(['easy', 'normal', 'hard', 'daily']);
-    for (const m of MODES)
-      expect(m.templates.map((x) => x.id).sort()).toEqual(ALL.map((x) => x.id).sort());
-    expect(MODES.find((m) => m.id === 'daily')!.level).toBe('normal');
-  });
-});
+const sortedIds = (xs: readonly { id: string }[]) => xs.map((x) => x.id).sort();
+
+function modesUseAll(): void {
+  expect(MODES.map((m) => m.id)).toEqual(['easy', 'normal', 'hard', 'daily']);
+  for (const m of MODES) expect(sortedIds(m.templates)).toEqual(sortedIds(ALL));
+  expect(MODES.find((m) => m.id === 'daily')!.level).toBe('normal');
+}
+
+describeEach([
+  [
+    '難易度: 共通',
+    [
+      ['難易度は 3 段階', threeLevels],
+      ['難易度を省略したら「ふつう」と同じ問題になる', defaultIsNormal],
+      ['どの難易度でも、作った問題は正しい形', allWellFormed],
+    ],
+  ],
+  [
+    '説明文から名前を当てる',
+    [
+      ['かんたんは別の種類のものを誤答にする（お土産）', easyOtherOmiyage],
+      ['むずかしいは引用を最初の 1 文だけにする', hardFirstSentence],
+      ['かんたんは別の種類の名所を誤答にする（名所）', easyOtherMeisho],
+    ],
+  ],
+  [
+    '読み',
+    [['かんたんは文字数が 2 以上違う読みを、むずかしいは 1 以内の読みを誤答にする', kanaLengths]],
+  ],
+  [
+    '名所の時代',
+    [['かんたんは 2 時代以上離れた時代、むずかしいは近い 3 時代を誤答にする', eraDistance]],
+  ],
+  [
+    '何区？',
+    [
+      [
+        'かんたんは遠い区、むずかしいは近い区を誤答にする（区の中心は観光施設の座標の平均）',
+        wardDistance,
+      ],
+      ['観光施設の「何区？」は寺社などの名所だけ（店は出さない）', landmarksOnly],
+    ],
+  ],
+  [
+    '京都市が 1 位の品目',
+    [['かんたんは京都市が 40 位以下、むずかしいは 2〜5 位の品目を誤答にする', firstByRank]],
+  ],
+  [
+    '京都市の順位',
+    [
+      [
+        'かんたんは上半分か下半分の 2 択、むずかしいは順位そのものの 4 択（前後 3 位以内）',
+        rankChoices,
+      ],
+    ],
+  ],
+  [
+    '航空写真',
+    [['かんたんは 5km 以上離れた施設、むずかしいは 1.5〜4km の施設を誤答にする', aerialDistance]],
+  ],
+  [
+    'いちばん近い名所',
+    [['かんたんは誤答が 3 倍以上遠く、むずかしいは誤答も近い（2.5 倍か 3km 以内）', nearestRatio]],
+  ],
+  [
+    '寺社の写真',
+    [
+      ['かんたんは有名な寺社（言語版 10 以上）、ふつうは 3 以上、むずかしいは全部', fameByLevel],
+      ['むずかしいは近く（3km 以内）の同じ種類の寺社を誤答にする', hardNearbyShaji],
+    ],
+  ],
+  [
+    '世界遺産の構成資産',
+    [
+      [
+        'かんたんは無名な寺社（言語版 3 以下）、むずかしいは有名な寺社（10 以上）を誤答にする',
+        heritageFame,
+      ],
+    ],
+  ],
+  [
+    '全国 1 位の都道府県',
+    [['かんたんは下位半分、むずかしいは 2〜4 位の都道府県を誤答にする', firstPrefs]],
+  ],
+  [
+    '京都府の順位',
+    [['かんたんは 5 位以上離れた順位、むずかしいは前後 2 位以内を誤答にする', kyotoRankGap]],
+  ],
+  [
+    'モード',
+    [['かんたん・ふつう・むずかしい・今日の5問の 4 つで、どれも全部の型を使う', modesUseAll]],
+  ],
+]);

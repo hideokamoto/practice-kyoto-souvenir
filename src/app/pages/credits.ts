@@ -1,10 +1,25 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { APP_NAME, REPO_URL } from '../app-info';
+import { APP_NAME, REPO_URL } from '../shared/app-info';
 import { DataService } from '../data/data.service';
 import { GSI_META } from '../data/static-sources';
 import type { SourceMeta } from '../data/types';
+import type { Datasets } from '../quiz/question';
 
 const ALL = ['omiyage', 'meisho', 'kakei', 'kanko', 'shaji', 'sangyo'] as const;
+
+/** 全データの出典に地理院タイルの出典を加え、id の重複を除く。 */
+function uniqueMetas(d: Datasets): SourceMeta[] {
+  const metas = (Object.values(d) as { meta: SourceMeta[] }[]).flatMap((x) => x.meta);
+  return [...new Map([...metas, GSI_META].map((m) => [m.id, m])).values()];
+}
+
+function errorMessage(e: unknown): string {
+  return e instanceof Error ? messageOf(e) : String(e);
+}
+
+function messageOf(e: Error): string {
+  return e.message;
+}
 
 @Component({
   selector: 'app-credits',
@@ -48,54 +63,20 @@ const ALL = ['omiyage', 'meisho', 'kakei', 'kanko', 'shaji', 'sangyo'] as const;
       }
     </ul>
   `,
-  styles: `
-    h1 {
-      font-size: 1.5rem;
-    }
-    .metas {
-      list-style: none;
-      padding: 0;
-      display: grid;
-      gap: 1rem;
-    }
-    .metas li {
-      padding: 0.75rem 1rem;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--surface);
-    }
-    h3 {
-      margin: 0 0 0.25rem;
-      font-size: 1rem;
-    }
-    .metas p {
-      margin: 0.2rem 0;
-      font-size: 0.9rem;
-      overflow-wrap: anywhere;
-    }
-    .note {
-      color: var(--muted);
-    }
-    .error {
-      color: var(--ng);
-    }
-  `,
+  styleUrl: './credits.css',
 })
 export class CreditsPage implements OnInit {
-  private readonly data = inject(DataService);
-  protected readonly name = APP_NAME;
-  protected readonly repo = REPO_URL;
-  protected readonly metas = signal<SourceMeta[]>([GSI_META]);
-  protected readonly error = signal<string | null>(null);
+  readonly data = inject(DataService);
+  readonly name = APP_NAME;
+  readonly repo = REPO_URL;
+  readonly metas = signal<SourceMeta[]>([GSI_META]);
+  readonly error = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
     try {
-      const d = await this.data.load(ALL);
-      const metas = (Object.values(d) as { meta: SourceMeta[] }[]).flatMap((x) => x.meta);
-      const unique = [...new Map([...metas, GSI_META].map((m) => [m.id, m])).values()];
-      this.metas.set(unique);
+      this.metas.set(uniqueMetas(await this.data.load(ALL)));
     } catch (e) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.error.set(errorMessage(e));
     }
   }
 }

@@ -1,0 +1,15 @@
+@layer components {
+  h3 {
+    margin: 0 0 var(--space-20);
+    font-size: var(--font-80);
+    color: var(--muted);
+  }
+  ul {
+    margin: 0;
+    padding-left: var(--space-110);
+    font-size: var(--font-85);
+  }
+  li {
+    overflow-wrap: anywhere;
+  }
+}

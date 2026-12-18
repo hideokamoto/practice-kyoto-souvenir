@@ -1,7 +1,8 @@
-import { mulberry32 } from '../rng';
+import { mulberry32 } from '../lib/rng';
 import { answerOf, expectWellFormed } from '../testing/invariants';
 import { kanko, meta } from '../testing/fixtures';
-import type { Datasets } from '../question';
+import type { Datasets, Question } from '../question';
+import { describeEach } from '../testing/cases';
 import { distanceKm, KANKO_TEMPLATES } from './kanko';
 
 const t = (id: string) => KANKO_TEMPLATES.find((x) => x.id === id)!;
@@ -23,82 +24,122 @@ const items = [
 ];
 const data: Datasets = { kanko: { meta: [meta('kyoto-kanko')], items } };
 
-describe('distanceKm', () => {
-  it('清水寺〜金閣寺はおよそ 7.5km', () => {
-    const d = distanceKm(items[0], items[6]);
-    expect(d).toBeGreaterThan(7);
-    expect(d).toBeLessThan(8);
-  });
-});
+const aerial = t('kanko.aerial');
+const ward = t('kanko.ward');
+const nearest = t('kanko.nearest');
+const kiyomizu = items[0];
 
-describe('kanko.aerial（航空写真）', () => {
-  const tpl = t('kanko.aerial');
+const byName = (name: string) => items.find((i) => i.name === name)!;
+const namesOf = (xs: readonly { name: string }[]) => xs.map((x) => x.name);
 
-  it('寺社・城などの名前のものが対象で、中心の座標の航空写真を出す', () => {
-    const names = tpl.candidates(data).map((k) => k.name);
-    expect(names).toContain('清水寺');
-    expect(names).not.toContain('京都市美術館');
-    const q = tpl.build(items[0], data, mulberry32(1))!;
-    expectWellFormed(q, S);
-    expect(answerOf(q)).toBe('清水寺');
-    expect(q.media).toEqual(
-      expect.objectContaining({ kind: 'aerial', lat: 34.9949, lon: 135.785 }),
-    );
-  });
+function kiyomizuToKinkakuji(): void {
+  const d = distanceKm(items[0], items[6]);
+  expect(d).toBeGreaterThan(7);
+  expect(d).toBeLessThan(8);
+}
 
-  it('誤答は正解から 1.5km 以上離れた施設だけ', () => {
-    for (let seed = 0; seed < 30; seed++) {
-      const q = tpl.build(items[0], data, mulberry32(seed));
-      if (!q) continue;
-      for (const c of q.choices.filter((c) => c !== '清水寺')) {
-        const k = items.find((i) => i.name === c)!;
-        expect(distanceKm(items[0], k)).toBeGreaterThanOrEqual(1.5);
-      }
-    }
-  });
-});
+function expectLandmarkNames(names: string[]): void {
+  expect(names).toContain('清水寺');
+  expect(names).not.toContain('京都市美術館');
+}
 
-describe('kanko.ward', () => {
-  const tpl = t('kanko.ward');
+const KIYOMIZU_CENTER = { kind: 'aerial', lat: 34.9949, lon: 135.785 };
 
-  it('名前に区名が入っている施設は対象外', () => {
-    const names = tpl.candidates(data).map((k) => k.name);
-    expect(names).not.toContain('伏見稲荷大社');
-    const q = tpl.build(items[6], data, mulberry32(2))!;
-    expectWellFormed(q, S);
-    expect(answerOf(q)).toBe('北区');
-  });
-});
+function expectKiyomizuAerial(q: Question): void {
+  const { media } = q;
+  expectWellFormed(q, S);
+  expect(answerOf(q)).toBe('清水寺');
+  expect(media).toEqual(expect.objectContaining(KIYOMIZU_CENTER));
+}
 
-describe('kanko.nearest（いちばん近い施設）', () => {
-  const tpl = t('kanko.nearest');
+function landmarksWithAerial(): void {
+  expectLandmarkNames(namesOf(aerial.candidates(data)));
+  expectKiyomizuAerial(aerial.build(kiyomizu, data, mulberry32(1))!);
+}
 
-  it('起点も寺社などの名所に限る', () => {
-    expect(tpl.candidates(data).map((k) => k.name)).not.toContain('京都市美術館');
-  });
+/** 正解以外の選択肢が、どれも清水寺から min km 以上離れている */
+function expectApartFromKiyomizu(choices: string[], answer: string, min: number): void {
+  for (const c of choices.filter((c) => c !== answer))
+    expect(distanceKm(kiyomizu, byName(c))).toBeGreaterThanOrEqual(min);
+}
 
-  it('正解は他の選択肢より 1.6 倍以上近く、名前が包含関係の施設は選択肢にしない', () => {
-    let built = 0;
-    for (let seed = 0; seed < 40; seed++) {
-      const q = tpl.build(items[7], data, mulberry32(seed));
-      if (q) {
-        built++;
-        expect(q.choices).not.toContain('仁和寺霊宝館');
-      }
-      const q2 = tpl.build(items[0], data, mulberry32(seed));
-      if (!q2) continue;
-      built++;
-      expectWellFormed(q2, S);
-      const ans = items.find((i) => i.name === answerOf(q2))!;
-      const dAns = distanceKm(items[0], ans);
-      for (const c of q2.choices.filter((c) => c !== ans.name)) {
-        const k = items.find((i) => i.name === c)!;
-        expect(distanceKm(items[0], k)).toBeGreaterThanOrEqual(dAns * 1.6);
-      }
-      expect(q2.explanation).toMatch(/km/);
-      // 美術館・ホテルなど、京都の知識で解けない施設は選択肢にしない
-      expect(q2.choices).not.toContain('京都市美術館');
-    }
-    expect(built).toBeGreaterThan(0);
-  });
-});
+function expectFarDistractors(q: Question | null): void {
+  if (q) expectApartFromKiyomizu(q.choices, '清水寺', 1.5);
+}
+
+function farDistractors(): void {
+  for (let seed = 0; seed < 30; seed++)
+    expectFarDistractors(aerial.build(kiyomizu, data, mulberry32(seed)));
+}
+
+function skipsWardNames(): void {
+  const names = namesOf(ward.candidates(data));
+  expect(names).not.toContain('伏見稲荷大社');
+  const q = ward.build(items[6], data, mulberry32(2))!;
+  expectWellFormed(q, S);
+  expect(answerOf(q)).toBe('北区');
+}
+
+function landmarkOrigins(): void {
+  expect(namesOf(nearest.candidates(data))).not.toContain('京都市美術館');
+}
+
+/** q があれば check で確かめて 1、なければ 0 */
+function counted(q: Question | null, check: (q: Question) => void): number {
+  return q ? checkedOnce(q, check) : 0;
+}
+
+function checkedOnce(q: Question, check: (q: Question) => void): number {
+  check(q);
+  return 1;
+}
+
+const expectNoAnnex = (q: Question) => expect(q.choices).not.toContain('仁和寺霊宝館');
+
+/** 正解は、他の選択肢より 1.6 倍以上近い */
+function expectNearestFirst(choices: string[], answer: string): void {
+  const dAns = distanceKm(kiyomizu, byName(answer));
+  for (const c of choices.filter((c) => c !== answer))
+    expect(distanceKm(kiyomizu, byName(c))).toBeGreaterThanOrEqual(dAns * 1.6);
+}
+
+/** 美術館・ホテルなど、京都の知識で解けない施設は選択肢にしない */
+const expectNoMuseum = (choices: string[]) => expect(choices).not.toContain('京都市美術館');
+
+function expectNearestKiyomizu(q: Question): void {
+  const { choices, explanation } = q;
+  expectWellFormed(q, S);
+  expectNearestFirst(choices, answerOf(q));
+  expect(explanation).toMatch(/km/);
+  expectNoMuseum(choices);
+}
+
+/** シード seed で仁和寺と清水寺を起点に作り、作れた問題の数を返す */
+const buildBoth = (seed: number) =>
+  counted(nearest.build(items[7], data, mulberry32(seed)), expectNoAnnex) +
+  counted(nearest.build(kiyomizu, data, mulberry32(seed)), expectNearestKiyomizu);
+
+function nearestRules(): void {
+  let built = 0;
+  for (let seed = 0; seed < 40; seed++) built += buildBoth(seed);
+  expect(built).toBeGreaterThan(0);
+}
+
+describeEach([
+  ['distanceKm', [['清水寺〜金閣寺はおよそ 7.5km', kiyomizuToKinkakuji]]],
+  [
+    'kanko.aerial（航空写真）',
+    [
+      ['寺社・城などの名前のものが対象で、中心の座標の航空写真を出す', landmarksWithAerial],
+      ['誤答は正解から 1.5km 以上離れた施設だけ', farDistractors],
+    ],
+  ],
+  ['kanko.ward', [['名前に区名が入っている施設は対象外', skipsWardNames]]],
+  [
+    'kanko.nearest（いちばん近い施設）',
+    [
+      ['起点も寺社などの名所に限る', landmarkOrigins],
+      ['正解は他の選択肢より 1.6 倍以上近く、名前が包含関係の施設は選択肢にしない', nearestRules],
+    ],
+  ],
+]);

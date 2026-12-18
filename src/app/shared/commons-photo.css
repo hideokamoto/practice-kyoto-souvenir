@@ -1,0 +1,27 @@
+@layer components {
+  .photo {
+    --photo-max-height: 360px;
+    margin: 0 0 var(--space-100);
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: var(--photo-max-height);
+    object-fit: contain;
+    background: var(--surface);
+    border-radius: var(--radius-12);
+    border: var(--line-1) solid var(--border);
+  }
+  .failed {
+    margin: var(--space-30) 0 0;
+    font-size: var(--font-85);
+    color: var(--ng);
+  }
+  figcaption {
+    margin-top: var(--space-30);
+    font-size: var(--font-75);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+}

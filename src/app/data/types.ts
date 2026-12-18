@@ -78,9 +78,12 @@ export type MeishoGenre =
   | 'kofun' // 古墳
   | 'other';
 
+/** 文化財の指定 */
+export type Designation = '国宝' | '重要文化財';
+
 export interface Meisho {
   id: string;
-  /** CSV の名称そのまま（例: 「清水寺　本堂」） */
+  /** CSV の名称そのまま（例: 「清水寺 本堂」。間は全角空白） */
   name: string;
   kana: string;
   /** 所在する施設名（例: 「清水寺」）。単独の事物なら name と同じ。 */
@@ -91,7 +94,7 @@ export interface Meisho {
   /** 説明文の定型句（「〜にある桃山時代建築の国宝建造物」等）から取れたときだけ入る */
   era: string | null;
   /** 説明文の定型句から取れたときだけ入る */
-  designation: '国宝' | '重要文化財' | null;
+  designation: Designation | null;
   /** CSV の住所から取れたときだけ入る */
   ward: Ward | null;
 }
@@ -119,13 +122,15 @@ export interface KankoData extends Dataset {
 
 // ---------- 家計調査 都市別ランキング（総務省統計局） ----------
 
+/** 金額（円）か数量か */
+export type KakeiMeasure = 'amount' | 'quantity';
+
 export interface KakeiItem {
   /** シート名（例: '穀類'） */
   group: string;
   /** 品目名（例: 'パン'） */
   item: string;
-  /** 金額（円）か数量か */
-  measure: 'amount' | 'quantity';
+  measure: KakeiMeasure;
   /** '円'、'g'、'kg'、'個' など、表の見出しのまま */
   unit: string;
   /** 順位表に載っている都市の数 */
@@ -157,11 +162,14 @@ export interface Photo {
   licenseUrl: string | null;
 }
 
+/** 寺・神社・城 */
+export type ShajiKind = 'tera' | 'jinja' | 'shiro';
+
 export interface Shaji {
   /** Wikidata の Q 番号 */
   qid: string;
   name: string;
-  kind: 'tera' | 'jinja' | 'shiro';
+  kind: ShajiKind;
   ward: Ward | null;
   lat: number;
   lon: number;

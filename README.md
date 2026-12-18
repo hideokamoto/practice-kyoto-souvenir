@@ -98,10 +98,13 @@ src/app/
   data/            データの型（types.ts）、読み込み（data.service.ts）、地理院タイルの出典
   quiz/            出題エンジン
     templates/     データごとの出題テンプレート（*.spec.ts にフィクスチャのテスト）
+      shared/      テンプレート共通の部品・距離と区の計算
+    lib/           問題の組み立て（make.ts）・乱数（rng.ts）・文字列処理（text.ts）
+    state/         出題中の状態（store.ts）とモードの開始（launcher.ts）
     game.ts        モード定義・1 プレイの組み立て・今日の5問・称号
     real-data.spec.ts  生成済みデータ全体に対する性質テスト
   pages/           ホーム・出題・結果・クレジット・ライセンス
-  shared/          航空写真（地理院タイル）・Commons の写真・出典リスト
+  shared/          航空写真（地理院タイル）・Commons の写真・出典リスト・アプリ名と URL・正式 URL への移動
 public/data/       生成済みのデータ（手で編集しない）
 tools/data-build/  データ生成スクリプトと、その入力（raw/）・テスト
 e2e/               Playwright の E2E
@@ -132,7 +135,7 @@ Netlify にデプロイし、games.hidetaka.dev のドメインから配信し�
 - **デプロイ:** Netlify サイト kyoto-app が `main` を自動でビルドして公開します（`netlify.toml`、Node 24 に固定）。PR ごとのデプロイプレビューも同じ設定です。
 - **配信:** `https://games.hidetaka.dev/kyoto-ikezu-quiz/`。games.hidetaka.dev の CloudFront が `/kyoto-ikezu-quiz` を剥がして `kyoto-app.netlify.app` へ取りに行きます（`hideokamoto/games.hidetaka.dev` の `cdk/src/apps.ts` に登録）。ビルドは base href を `./` にしているので、Netlify の URL でもサブパスでも同じ成果物が動きます。
 - **CSP:** games.hidetaka.dev の CloudFront が付けます。許可が必要な外部ホストは、画像の `upload.wikimedia.org` と `cyberjapandata.gsi.go.jp` だけです。
-- **Netlify のドメインに直接来たとき:** `kyoto-app.netlify.app` で開くと、アプリの起動前に `https://games.hidetaka.dev/kyoto-ikezu-quiz/` へ移ります（画面のハッシュとクエリは引き継ぐ。`src/app/canonical.ts`）。HTTP の 301 ではなくブラウザ側の移動です。デプロイプレビュー（`--` を含むドメイン）と手元は移しません。検索エンジン向けには `index.html` の `<link rel="canonical">` で正式な URL を示しています。
+- **Netlify のドメインに直接来たとき:** `kyoto-app.netlify.app` で開くと、アプリの起動前に `https://games.hidetaka.dev/kyoto-ikezu-quiz/` へ移ります（画面のハッシュとクエリは引き継ぐ。`src/app/shared/canonical.ts`）。HTTP の 301 ではなくブラウザ側の移動です。デプロイプレビュー（`--` を含むドメイン）と手元は移しません。検索エンジン向けには `index.html` の `<link rel="canonical">` で正式な URL を示しています。
 - **キャッシュ:** Netlify のデプロイは games.hidetaka.dev の CloudFront キャッシュを無効化しません。Netlify は `max-age=0` を返すので、CloudFront の最小 TTL の 60 秒ほどで反映されます（`max-age` を長くするとその分遅れます）。
 - GitHub Actions（`.github/workflows/ci.yml`）はテスト・ビルド・E2E だけを実行し、公開はしません。
 

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { APP_NAME } from './app-info';
+import { APP_NAME } from './shared/app-info';
 import { CreditsPage } from './pages/credits';
 import { HomePage } from './pages/home';
 import { LicensesPage } from './pages/licenses';

@@ -1,0 +1,81 @@
+@layer components {
+  .summary {
+    text-align: center;
+    padding: var(--space-150) var(--space-100);
+    margin-top: var(--space-100);
+    border-radius: var(--radius-14);
+    background: var(--surface);
+    border: var(--line-1) solid var(--border);
+  }
+  .summary p {
+    margin: var(--space-20) 0;
+  }
+  .mode {
+    color: var(--muted);
+  }
+  .score {
+    font-size: var(--font-300);
+    font-weight: 800;
+    font-family: var(--mono);
+  }
+  .score small {
+    font-size: var(--font-120);
+    color: var(--muted);
+  }
+  .rank {
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .actions {
+    --action-bg: transparent;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-50);
+    justify-content: center;
+    align-items: center;
+    margin-top: var(--space-100);
+  }
+  .actions button,
+  .actions a:not(.primary) {
+    padding: var(--space-60) var(--space-100);
+    border-radius: var(--radius-pill);
+    border: var(--line-1) solid var(--border);
+    background: var(--action-bg);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .error {
+    color: var(--ng);
+  }
+  h2 {
+    margin: var(--space-200) 0 var(--space-75);
+    font-size: var(--font-120);
+  }
+  .review {
+    padding-left: var(--space-125);
+    display: grid;
+    gap: var(--space-100);
+  }
+  .review li {
+    border-left: var(--line-3) solid var(--ng);
+    padding: var(--space-25) 0 var(--space-25) var(--space-75);
+  }
+  .review li.ok {
+    border-left-color: var(--ok);
+  }
+  .review p {
+    margin: var(--space-20) 0;
+  }
+  .q {
+    font-weight: 600;
+  }
+  .yours {
+    color: var(--ng);
+  }
+  .explain {
+    color: var(--muted);
+    font-size: var(--font-90);
+  }
+}

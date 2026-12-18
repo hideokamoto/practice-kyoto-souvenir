@@ -17,7 +17,8 @@
     "data:kanko": "node tools/data-build/build-kanko.mjs",
     "data:kakei": "node tools/data-build/build-kakei.mjs",
     "data:shaji": "node tools/data-build/build-shaji.mjs",
-    "data:sangyo": "node tools/data-build/build-sangyo.mjs"
+    "data:sangyo": "node tools/data-build/build-sangyo.mjs",
+    "lint": "ng lint"
   },
   "dependencies": {
     "@angular/common": "^22.2.0",
@@ -30,14 +31,22 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
+    "@angular-eslint/eslint-plugin": "^22.8.0",
+    "@angular-eslint/eslint-plugin-template": "^22.8.0",
     "@angular/build": "^22.2.0",
     "@angular/cli": "^22.2.0",
     "@angular/compiler-cli": "^22.2.0",
+    "@eslint/css": "^2.0.1",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.56.1",
+    "angular-eslint": "22.8.0",
+    "eslint": "^10.14.0",
+    "eslint-plugin-stoic-angular": "^5.2.0",
     "exceljs": "^4.4.0",
     "jsdom": "^30.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
+    "typescript-eslint": "8.72.2",
     "vitest": "^5.0.0"
   }
 }
