@@ -1,5 +1,5 @@
-import type { Level, Template } from '../question';
-import { shuffle, type Rng } from '../rng';
+import type { Level, Template } from '../../question';
+import { shuffle, type Rng } from '../../lib/rng';
 
 // テンプレートは対象の型がばらばらなので、一覧にするときはこの型でまとめる。
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

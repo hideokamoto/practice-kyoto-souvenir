@@ -1,6 +1,6 @@
 import type { DatasetKey, Datasets, Level, Question } from './question';
-import { hashSeed, mulberry32, shuffle, type Rng } from './rng';
-import type { AnyTemplate } from './templates/common';
+import { hashSeed, mulberry32, shuffle, type Rng } from './lib/rng';
+import type { AnyTemplate } from './templates/shared/common';
 import { KAKEI_TEMPLATES } from './templates/kakei';
 import { KANKO_TEMPLATES } from './templates/kanko';
 import { MEISHO_TEMPLATES } from './templates/meisho';

@@ -1,7 +1,7 @@
 import { buildDaily, buildGame, jstDate, MODES, QUESTIONS_PER_GAME, rankFor } from './game';
 import type { Datasets, Template } from './question';
-import { mulberry32 } from './rng';
-import { makeQuestion } from './make';
+import { mulberry32 } from './lib/rng';
+import { makeQuestion } from './lib/make';
 
 // 出題対象が数字だけの簡単なテンプレートで、組み立ての規則だけを確かめる。
 const fake = (id: string, n: number, needs: Template['needs'] = 'omiyage'): Template<number> => ({

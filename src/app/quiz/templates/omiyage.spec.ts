@@ -1,5 +1,5 @@
-import { mulberry32 } from '../rng';
-import { containsLoosely } from '../text';
+import { mulberry32 } from '../lib/rng';
+import { containsLoosely } from '../lib/text';
 import { answerOf, expectWellFormed } from '../testing/invariants';
 import { meta, omiyage } from '../testing/fixtures';
 import type { Datasets } from '../question';

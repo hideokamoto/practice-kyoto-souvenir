@@ -1,9 +1,9 @@
 import type { KakeiData, KakeiItem } from '../../data/types';
-import { makeQuestion } from '../make';
+import { makeQuestion } from '../lib/make';
 import type { Level } from '../question';
-import { shuffle } from '../rng';
-import { containsLoosely } from '../text';
-import { defineTemplate, fmtNumber, type AnyTemplate } from './common';
+import { shuffle } from '../lib/rng';
+import { containsLoosely } from '../lib/text';
+import { defineTemplate, fmtNumber, type AnyTemplate } from './shared/common';
 
 const SOURCES = ['kakei'];
 const KYOTO = '京都市';

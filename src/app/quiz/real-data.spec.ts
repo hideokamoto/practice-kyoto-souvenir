@@ -17,7 +17,7 @@ import type {
 } from '../data/types';
 import { buildDaily, buildGame, MODES, QUESTIONS_PER_GAME } from './game';
 import { LEVELS, type Datasets } from './question';
-import { mulberry32 } from './rng';
+import { mulberry32 } from './lib/rng';
 import { expectWellFormed } from './testing/invariants';
 import { GSI_META } from '../data/static-sources';
 

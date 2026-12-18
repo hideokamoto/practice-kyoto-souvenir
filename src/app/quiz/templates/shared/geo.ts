@@ -1,7 +1,7 @@
-import type { Kanko, Ward } from '../../data/types';
-import { WARDS } from '../../data/types';
-import type { Datasets, Level } from '../question';
-import { sample, type Rng } from '../rng';
+import type { Kanko, Ward } from '../../../data/types';
+import { WARDS } from '../../../data/types';
+import type { Datasets, Level } from '../../question';
+import { sample, type Rng } from '../../lib/rng';
 import { memoByObject } from './common';
 
 /** 2 点間の大円距離（km）。 */

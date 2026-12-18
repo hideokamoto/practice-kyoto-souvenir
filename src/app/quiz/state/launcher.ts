@@ -1,10 +1,10 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { DataService } from '../data/data.service';
-import { GSI_META } from '../data/static-sources';
-import type { SourceMeta } from '../data/types';
-import { jstDate, modeById, startGame, type ModeId } from './game';
-import { mulberry32 } from './rng';
+import { DataService } from '../../data/data.service';
+import { GSI_META } from '../../data/static-sources';
+import type { SourceMeta } from '../../data/types';
+import { jstDate, modeById, startGame, type ModeId } from '../game';
+import { mulberry32 } from '../lib/rng';
 import { QuizStore } from './store';
 
 /** モードを始める（データを読み、問題を作り、出題画面へ移る）。ホームと結果画面から使う。 */

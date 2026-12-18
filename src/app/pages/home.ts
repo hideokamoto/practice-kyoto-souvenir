@@ -1,8 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { APP_NAME, APP_TAGLINE } from '../app-info';
+import { APP_NAME, APP_TAGLINE } from '../shared/app-info';
 import { jstDate, MODES, QUESTIONS_PER_GAME, type ModeDef } from '../quiz/game';
-import { GameLauncher } from '../quiz/launcher';
-import { QuizStore } from '../quiz/store';
+import { GameLauncher } from '../quiz/state/launcher';
+import { QuizStore } from '../quiz/state/store';
 
 @Component({
   selector: 'app-home',

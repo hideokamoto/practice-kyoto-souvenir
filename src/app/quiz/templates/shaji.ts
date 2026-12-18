@@ -1,10 +1,10 @@
 import type { Shaji } from '../../data/types';
-import { makeQuestion } from '../make';
+import { makeQuestion } from '../lib/make';
 import type { Level } from '../question';
-import { shuffle } from '../rng';
-import { containsLoosely } from '../text';
-import { defineTemplate, type AnyTemplate } from './common';
-import { distanceKm } from './geo';
+import { shuffle } from '../lib/rng';
+import { containsLoosely } from '../lib/text';
+import { defineTemplate, type AnyTemplate } from './shared/common';
+import { distanceKm } from './shared/geo';
 
 const items = (d: { shaji?: { items: Shaji[] } }) => d.shaji?.items ?? [];
 

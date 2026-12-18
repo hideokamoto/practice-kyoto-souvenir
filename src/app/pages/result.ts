@@ -1,9 +1,9 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { APP_NAME, APP_URL } from '../app-info';
+import { APP_NAME, APP_URL } from '../shared/app-info';
 import { modeById, rankFor } from '../quiz/game';
-import { GameLauncher } from '../quiz/launcher';
-import { QuizStore } from '../quiz/store';
+import { GameLauncher } from '../quiz/state/launcher';
+import { QuizStore } from '../quiz/state/store';
 import { SourceList } from '../shared/source-list';
 
 @Component({

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { QuizStore } from './store';
-import type { Question } from './question';
+import type { Question } from '../question';
 
 const q = (id: string, answerIndex = 0): Question => ({
   id,

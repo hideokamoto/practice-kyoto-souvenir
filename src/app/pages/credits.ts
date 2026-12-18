@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { APP_NAME, REPO_URL } from '../app-info';
+import { APP_NAME, REPO_URL } from '../shared/app-info';
 import { DataService } from '../data/data.service';
 import { GSI_META } from '../data/static-sources';
 import type { SourceMeta } from '../data/types';

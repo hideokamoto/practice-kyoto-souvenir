@@ -1,13 +1,13 @@
 import type { Kanko } from '../../data/types';
-import { makeQuestion } from '../make';
+import { makeQuestion } from '../lib/make';
 import type { Level } from '../question';
-import { shuffle } from '../rng';
-import { containsLoosely, excerpt } from '../text';
-import { defineTemplate, type AnyTemplate } from './common';
-import { distanceKm, wardDistractors } from './geo';
+import { shuffle } from '../lib/rng';
+import { containsLoosely, excerpt } from '../lib/text';
+import { defineTemplate, type AnyTemplate } from './shared/common';
+import { distanceKm, wardDistractors } from './shared/geo';
 import { wardLeaks } from './meisho';
 
-export { distanceKm, wardCentroids } from './geo';
+export { distanceKm, wardCentroids } from './shared/geo';
 
 const items = (d: { kanko?: { items: Kanko[] } }) => d.kanko?.items ?? [];
 

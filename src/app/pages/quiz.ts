@@ -1,7 +1,7 @@
 import { Component, computed, inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { modeById } from '../quiz/game';
-import { QuizStore } from '../quiz/store';
+import { QuizStore } from '../quiz/state/store';
 import { AerialPhoto } from '../shared/aerial-photo';
 import { CommonsPhoto } from '../shared/commons-photo';
 import { SourceList } from '../shared/source-list';

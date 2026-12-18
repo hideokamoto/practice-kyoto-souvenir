@@ -1,5 +1,5 @@
 import type { Question } from '../question';
-import { containsLoosely, normalize } from '../text';
+import { containsLoosely, normalize } from '../lib/text';
 
 /** どのテンプレートの問題にも成り立つべき性質。 */
 export function expectWellFormed(q: Question, sourceIds: readonly string[]): void {

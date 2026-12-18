@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
-import { APP_NAME } from './app-info';
+import { APP_NAME } from './shared/app-info';
 
 @Component({
   selector: 'app-root',

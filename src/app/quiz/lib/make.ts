@@ -1,4 +1,4 @@
-import type { Media, Question } from './question';
+import type { Media, Question } from '../question';
 import { shuffle, type Rng } from './rng';
 import { containsLoosely, normalize } from './text';
 

@@ -1,8 +1,8 @@
 import type { Omiyage } from '../../data/types';
-import { makeQuestion } from '../make';
+import { makeQuestion } from '../lib/make';
 import type { Level } from '../question';
-import { shuffle } from '../rng';
-import { containsLoosely, excerpt, firstSentence, maskTerms, maskText } from '../text';
+import { shuffle } from '../lib/rng';
+import { containsLoosely, excerpt, firstSentence, maskTerms, maskText } from '../lib/text';
 import {
   countBy,
   defineTemplate,
@@ -11,7 +11,7 @@ import {
   KANJI_ONLY,
   memoByObject,
   type AnyTemplate,
-} from './common';
+} from './shared/common';
 
 const SOURCES = ['kyoto-navi'];
 

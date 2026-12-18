@@ -1,4 +1,4 @@
-import { mulberry32 } from '../rng';
+import { mulberry32 } from '../lib/rng';
 import { answerOf, expectWellFormed } from '../testing/invariants';
 import { meta } from '../testing/fixtures';
 import type { SangyoIndicator } from '../../data/types';

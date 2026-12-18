@@ -1,8 +1,8 @@
 import type { SangyoIndicator } from '../../data/types';
-import { makeQuestion } from '../make';
+import { makeQuestion } from '../lib/make';
 import type { Level } from '../question';
-import { sample, shuffle } from '../rng';
-import { defineTemplate, fmtNumber, type AnyTemplate } from './common';
+import { sample, shuffle } from '../lib/rng';
+import { defineTemplate, fmtNumber, type AnyTemplate } from './shared/common';
 
 const KYOTO = '京都府';
 const indicators = (d: { sangyo?: { indicators: SangyoIndicator[] } }) =>

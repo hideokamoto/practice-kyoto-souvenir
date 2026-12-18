@@ -1,7 +1,7 @@
 import { computed, Injectable, signal } from '@angular/core';
-import type { SourceMeta } from '../data/types';
-import type { ModeId } from './game';
-import type { Question } from './question';
+import type { SourceMeta } from '../../data/types';
+import type { ModeId } from '../game';
+import type { Question } from '../question';
 
 const KEY = 'kyoto-ikezu-quiz';
 const bestKey = (mode: ModeId) => `${KEY}:best:${mode}`;

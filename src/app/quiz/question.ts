@@ -7,7 +7,7 @@ import type {
   SangyoData,
   ShajiData,
 } from '../data/types';
-import type { Rng } from './rng';
+import type { Rng } from './lib/rng';
 
 /** 難易度。問題の型は全段階で同じで、選択肢の紛らわしさと題材の有名さを変える。 */
 export type Level = 'easy' | 'normal' | 'hard';

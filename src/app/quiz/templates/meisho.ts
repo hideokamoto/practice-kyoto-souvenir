@@ -1,8 +1,8 @@
 import type { Meisho, MeishoGenre, Ward } from '../../data/types';
-import { makeQuestion } from '../make';
+import { makeQuestion } from '../lib/make';
 import type { Level } from '../question';
-import { sample, shuffle } from '../rng';
-import { containsLoosely, excerpt, firstSentence, maskTerms, maskText } from '../text';
+import { sample, shuffle } from '../lib/rng';
+import { containsLoosely, excerpt, firstSentence, maskTerms, maskText } from '../lib/text';
 import {
   defineTemplate,
   describePrompt,
@@ -10,8 +10,8 @@ import {
   KANJI_ONLY,
   memoByObject,
   type AnyTemplate,
-} from './common';
-import { wardDistractors } from './geo';
+} from './shared/common';
+import { wardDistractors } from './shared/geo';
 
 const SOURCES = ['kyoto-navi'];
 

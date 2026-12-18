@@ -5,7 +5,7 @@ import { HomePage } from './home';
 import { QuizPage } from './quiz';
 import { ResultPage } from './result';
 import { CreditsPage } from './credits';
-import { QuizStore } from '../quiz/store';
+import { QuizStore } from '../quiz/state/store';
 import type { Question } from '../quiz/question';
 import { meta, photo } from '../quiz/testing/fixtures';
 import { MODES } from '../quiz/game';

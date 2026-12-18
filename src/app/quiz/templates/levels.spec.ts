@@ -3,7 +3,7 @@
 import type { SangyoIndicator } from '../../data/types';
 import { MODES } from '../game';
 import { LEVELS, type Datasets, type Level, type Question } from '../question';
-import { mulberry32 } from '../rng';
+import { mulberry32 } from '../lib/rng';
 import { answerOf, expectWellFormed } from '../testing/invariants';
 import { kakei, kanko, meisho, meta, omiyage, shaji } from '../testing/fixtures';
 import { KAKEI_TEMPLATES } from './kakei';
