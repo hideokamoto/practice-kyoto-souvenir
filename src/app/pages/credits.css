@@ -1,0 +1,32 @@
+@layer components {
+  h1 {
+    font-size: var(--font-150);
+  }
+  .metas {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-100);
+  }
+  .metas li {
+    padding: var(--space-75) var(--space-100);
+    border: var(--line-1) solid var(--border);
+    border-radius: var(--radius-10);
+    background: var(--surface);
+  }
+  h3 {
+    margin: 0 0 var(--space-25);
+    font-size: var(--font-100);
+  }
+  .metas p {
+    margin: var(--space-20) 0;
+    font-size: var(--font-90);
+    overflow-wrap: anywhere;
+  }
+  .note {
+    color: var(--muted);
+  }
+  .error {
+    color: var(--ng);
+  }
+}

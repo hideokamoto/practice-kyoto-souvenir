@@ -30,37 +30,12 @@ import type { Photo } from '../data/types';
       </figcaption>
     </figure>
   `,
-  styles: `
-    .photo {
-      margin: 0 0 1rem;
-    }
-    img {
-      display: block;
-      width: 100%;
-      height: auto;
-      max-height: 360px;
-      object-fit: contain;
-      background: var(--surface);
-      border-radius: 12px;
-      border: 1px solid var(--border);
-    }
-    .failed {
-      margin: 0.3rem 0 0;
-      font-size: 0.85rem;
-      color: var(--ng);
-    }
-    figcaption {
-      margin-top: 0.3rem;
-      font-size: 0.75rem;
-      color: var(--muted);
-      overflow-wrap: anywhere;
-    }
-  `,
+  styleUrl: './commons-photo.css',
 })
 export class CommonsPhoto {
   readonly photo = input.required<Photo>();
   readonly alt = input('');
   // 次の問題でも同じコンポーネントが使い回されるので、失敗は写真の URL ごとに覚える
-  protected readonly failedSrc = signal<string | null>(null);
-  protected readonly failed = computed(() => this.failedSrc() === this.photo().thumb);
+  readonly failedSrc = signal<string | null>(null);
+  readonly failed = computed(() => this.failedSrc() === this.photo().thumb);
 }

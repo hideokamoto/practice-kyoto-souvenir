@@ -2,6 +2,30 @@ import { Component, computed, input } from '@angular/core';
 import { GSI_PHOTO_URL, GSI_TILES_PAGE, tilePosition } from './tiles';
 
 const TILE = 256;
+/** 中心のタイルから見た、上下左右の隣のタイルのずれ */
+const NEIGHBORS = [-1, 0, 1];
+
+interface Tile {
+  src: string;
+  left: number;
+  top: number;
+}
+
+/** 地点を含むタイルを中心に、3×3 枚のタイル（上の段の左から順）。 */
+function tileGrid(p: { x: number; y: number }, zoom: number): Tile[] {
+  const tx = Math.floor(p.x);
+  const ty = Math.floor(p.y);
+  return NEIGHBORS.flatMap((dy) => NEIGHBORS.map((dx) => tileAt(zoom, tx, ty, dx, dy)));
+}
+
+/** 中心のタイル (tx, ty) から (dx, dy) ずれたタイルと、3×3 の並びの中での位置。 */
+function tileAt(zoom: number, tx: number, ty: number, dx: number, dy: number): Tile {
+  return {
+    src: GSI_PHOTO_URL(zoom, tx + dx, ty + dy),
+    left: (dx + 1) * TILE,
+    top: (dy + 1) * TILE,
+  };
+}
 
 /** 地理院タイル（航空写真）を 3×3 枚並べ、指定した地点が枠の中心に来るように表示する。 */
 @Component({
@@ -28,80 +52,22 @@ const TILE = 256;
       </figcaption>
     </figure>
   `,
-  styles: `
-    .aerial {
-      position: relative;
-      overflow: hidden;
-      margin: 0 0 1rem;
-      height: 300px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .layer {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 768px;
-      height: 768px;
-    }
-    img {
-      position: absolute;
-      display: block;
-    }
-    .marker {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 22px;
-      height: 22px;
-      margin: -11px 0 0 -11px;
-      border: 3px solid #e60012;
-      border-radius: 50%;
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
-    }
-    figcaption {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      padding: 0.1rem 0.5rem;
-      background: rgba(255, 255, 255, 0.85);
-      font-size: 0.7rem;
-    }
-    figcaption a {
-      color: #1f1e1d;
-    }
-  `,
+  styleUrl: './aerial-photo.css',
 })
 export class AerialPhoto {
   readonly lat = input.required<number>();
   readonly lon = input.required<number>();
   readonly zoom = input(17);
   readonly alt = input('');
-  protected readonly tilesPage = GSI_TILES_PAGE;
+  readonly tilesPage = GSI_TILES_PAGE;
 
-  private readonly pos = computed(() => tilePosition(this.lat(), this.lon(), this.zoom()));
+  readonly pos = computed(() => tilePosition(this.lat(), this.lon(), this.zoom()));
 
   /** 3×3 の並びの中で、地点が左上から何ピクセルの位置にあるか */
-  protected readonly offset = computed(() => {
+  readonly offset = computed(() => {
     const p = this.pos();
     return { x: TILE + (p.x - Math.floor(p.x)) * TILE, y: TILE + (p.y - Math.floor(p.y)) * TILE };
   });
 
-  protected readonly tiles = computed(() => {
-    const p = this.pos();
-    const tx = Math.floor(p.x);
-    const ty = Math.floor(p.y);
-    const out: { src: string; left: number; top: number }[] = [];
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        out.push({
-          src: GSI_PHOTO_URL(this.zoom(), tx + dx, ty + dy),
-          left: (dx + 1) * TILE,
-          top: (dy + 1) * TILE,
-        });
-      }
-    }
-    return out;
-  });
+  readonly tiles = computed(() => tileGrid(this.pos(), this.zoom()));
 }

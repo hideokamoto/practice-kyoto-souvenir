@@ -1,0 +1,11 @@
+@layer components {
+  pre {
+    white-space: pre-wrap;
+    font-size: var(--font-75);
+    padding: var(--space-100);
+    background: var(--surface);
+    border: var(--line-1) solid var(--border);
+    border-radius: var(--radius-10);
+    overflow-wrap: anywhere;
+  }
+}

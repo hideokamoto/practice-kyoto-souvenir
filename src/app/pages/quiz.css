@@ -1,0 +1,77 @@
+@layer components {
+  .progress {
+    color: var(--muted);
+    font-size: var(--font-90);
+    margin: var(--space-100) 0 var(--space-25);
+  }
+  h2 {
+    font-size: var(--font-125);
+    margin: 0 0 var(--space-100);
+    line-height: 1.5;
+  }
+  blockquote {
+    margin: 0 0 var(--space-100);
+    padding: var(--space-75) var(--space-100);
+    border-left: var(--line-4) solid var(--accent);
+    background: var(--surface);
+    border-radius: 0 var(--radius-10) var(--radius-10) 0;
+    white-space: pre-line;
+  }
+  .choices {
+    display: grid;
+    gap: var(--space-50);
+  }
+  .choice {
+    display: flex;
+    gap: var(--space-75);
+    align-items: flex-start;
+    text-align: left;
+    padding: var(--space-80) var(--space-100);
+    border-radius: var(--radius-10);
+    border: var(--line-1) solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .choice:not(:disabled):hover,
+  .choice:focus-visible {
+    border-color: var(--accent);
+  }
+  .choice:disabled {
+    cursor: default;
+  }
+  .choice.correct {
+    border-color: var(--ok);
+    background: var(--ok-bg);
+  }
+  .choice.wrong {
+    border-color: var(--ng);
+    background: var(--ng-bg);
+  }
+  .letter {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .feedback {
+    margin-top: var(--space-125);
+    padding: var(--space-100) var(--space-110);
+    border-radius: var(--radius-12);
+    background: var(--surface);
+    border: var(--line-1) solid var(--border);
+    display: grid;
+    gap: var(--space-75);
+  }
+  .feedback p {
+    margin: 0;
+  }
+  .verdict {
+    font-weight: 700;
+    color: var(--ng);
+  }
+  .verdict.ok {
+    color: var(--ok);
+  }
+}

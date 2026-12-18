@@ -60,104 +60,25 @@ import { SourceList } from '../shared/source-list';
       </ol>
     }
   `,
-  styles: `
-    .summary {
-      text-align: center;
-      padding: 1.5rem 1rem;
-      margin-top: 1rem;
-      border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-    }
-    .summary p {
-      margin: 0.2rem 0;
-    }
-    .mode {
-      color: var(--muted);
-    }
-    .score {
-      font-size: 3rem;
-      font-weight: 800;
-      font-family: var(--mono);
-    }
-    .score small {
-      font-size: 1.2rem;
-      color: var(--muted);
-    }
-    .rank {
-      font-weight: 700;
-      color: var(--accent);
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      justify-content: center;
-      align-items: center;
-      margin-top: 1rem;
-    }
-    .actions button,
-    .actions a:not(.primary) {
-      padding: 0.6rem 1rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text);
-      font: inherit;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .error {
-      color: var(--ng);
-    }
-    h2 {
-      margin: 2rem 0 0.75rem;
-      font-size: 1.2rem;
-    }
-    .review {
-      padding-left: 1.25rem;
-      display: grid;
-      gap: 1rem;
-    }
-    .review li {
-      border-left: 3px solid var(--ng);
-      padding: 0.25rem 0 0.25rem 0.75rem;
-    }
-    .review li.ok {
-      border-left-color: var(--ok);
-    }
-    .review p {
-      margin: 0.2rem 0;
-    }
-    .q {
-      font-weight: 600;
-    }
-    .yours {
-      color: var(--ng);
-    }
-    .explain {
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-  `,
+  styleUrl: './result.css',
 })
 export class ResultPage implements OnInit {
-  protected readonly store = inject(QuizStore);
-  protected readonly launcher = inject(GameLauncher);
-  private readonly router = inject(Router);
-  protected readonly copied = signal(false);
+  readonly store = inject(QuizStore);
+  readonly launcher = inject(GameLauncher);
+  readonly router = inject(Router);
+  readonly copied = signal(false);
 
-  protected readonly total = computed(() => this.store.questions().length);
-  protected readonly rank = computed(() => rankFor(this.store.score(), this.total()));
-  protected readonly label = computed(() => {
+  readonly total = computed(() => this.store.questions().length);
+  readonly rank = computed(() => rankFor(this.store.score(), this.total()));
+  readonly label = computed(() => {
     const m = this.store.mode();
     return m ? modeById(m).label : '';
   });
-  protected readonly shareText = computed(() => {
+  readonly shareText = computed(() => {
     const day = this.store.mode() === 'daily' ? ` ${this.store.date()}` : '';
     return `${APP_NAME}（${this.label()}${day}）で ${this.store.score()}/${this.total()} 問正解！称号「${this.rank()}」 #京都いけず問答`;
   });
-  protected readonly shareUrl = computed(() => {
+  readonly shareUrl = computed(() => {
     const params = new URLSearchParams({ text: this.shareText(), url: APP_URL });
     return `https://twitter.com/intent/tweet?${params.toString()}`;
   });
@@ -166,7 +87,7 @@ export class ResultPage implements OnInit {
     if (!this.store.finished()) void this.router.navigate(['/']);
   }
 
-  protected async copy(): Promise<void> {
+  async copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(`${this.shareText()} ${APP_URL}`);
       this.copied.set(true);

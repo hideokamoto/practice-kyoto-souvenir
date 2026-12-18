@@ -1,117 +1,170 @@
-:root {
-  --bg: #faf8f5;
-  --surface: #ffffff;
-  --text: #22201e;
-  --muted: #5f5a55;
-  --border: #e4dfd8;
-  /* 古代紫に寄せたアクセント */
-  --accent: #74397f;
-  --on-accent: #ffffff;
-  --ok: #2f7a3d;
-  --ok-bg: #e8f3ea;
-  --ng: #b3261e;
-  --ng-bg: #fbeaea;
-  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  color-scheme: light dark;
-}
+/* base（このファイル）→ components（各コンポーネントの .css）の順。後の層が優先される。 */
+@layer base, components;
 
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --bg: #1c1a1d;
-    --surface: #262327;
-    --text: #ece9ee;
-    --muted: #aaa4ad;
-    --border: #3b363d;
-    --accent: #cf9ddb;
-    --on-accent: #1c1a1d;
-    --ok: #7cc58a;
-    --ok-bg: #1f3324;
-    --ng: #f08a80;
-    --ng-bg: #3a2220;
+    --bg: #faf8f5;
+    --surface: #ffffff;
+    --text: #22201e;
+    --muted: #5f5a55;
+    --border: #e4dfd8;
+    /* 古代紫に寄せたアクセント */
+    --accent: #74397f;
+    --on-accent: #ffffff;
+    --ok: #2f7a3d;
+    --ok-bg: #e8f3ea;
+    --ng: #b3261e;
+    --ng-bg: #fbeaea;
+    --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+    /* 余白（数字は rem の 100 倍） */
+    --space-10: 0.1rem;
+    --space-20: 0.2rem;
+    --space-25: 0.25rem;
+    --space-30: 0.3rem;
+    --space-35: 0.35rem;
+    --space-50: 0.5rem;
+    --space-60: 0.6rem;
+    --space-75: 0.75rem;
+    --space-80: 0.8rem;
+    --space-90: 0.9rem;
+    --space-100: 1rem;
+    --space-110: 1.1rem;
+    --space-120: 1.2rem;
+    --space-125: 1.25rem;
+    --space-150: 1.5rem;
+    --space-200: 2rem;
+    --gutter: 16px;
+
+    /* 文字の大きさ（数字は rem の 100 倍） */
+    --font-70: 0.7rem;
+    --font-75: 0.75rem;
+    --font-80: 0.8rem;
+    --font-85: 0.85rem;
+    --font-90: 0.9rem;
+    --font-100: 1rem;
+    --font-110: 1.1rem;
+    --font-120: 1.2rem;
+    --font-125: 1.25rem;
+    --font-150: 1.5rem;
+    --font-300: 3rem;
+
+    /* 線の太さと角の丸み */
+    --line-1: 1px;
+    --line-2: 2px;
+    --line-3: 3px;
+    --line-4: 4px;
+    --radius-10: 10px;
+    --radius-12: 12px;
+    --radius-14: 14px;
+    --radius-pill: 999px;
+
+    /* 字間（使う要素の文字の大きさに比例） */
+    --tracking-5: 0.05em;
+    --tracking-8: 0.08em;
+
+    --page-width: 46rem;
+    color-scheme: light dark;
   }
-}
 
-* {
-  box-sizing: border-box;
-}
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1a1d;
+      --surface: #262327;
+      --text: #ece9ee;
+      --muted: #aaa4ad;
+      --border: #3b363d;
+      --accent: #cf9ddb;
+      --on-accent: #1c1a1d;
+      --ok: #7cc58a;
+      --ok-bg: #1f3324;
+      --ng: #f08a80;
+      --ng-bg: #3a2220;
+    }
+  }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family:
-    system-ui,
-    -apple-system,
-    'Hiragino Sans',
-    'Noto Sans JP',
-    'Yu Gothic UI',
-    sans-serif;
-  line-height: 1.7;
-}
+  * {
+    box-sizing: border-box;
+  }
 
-a {
-  color: var(--accent);
-}
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family:
+      system-ui,
+      -apple-system,
+      'Hiragino Sans',
+      'Noto Sans JP',
+      'Yu Gothic UI',
+      sans-serif;
+    line-height: 1.7;
+  }
 
-app-root {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  max-width: 46rem;
-  margin: 0 auto;
-  padding: 0 16px;
-}
+  a {
+    color: var(--accent);
+  }
 
-main {
-  flex: 1;
-  min-width: 0;
-}
+  app-root {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+  }
 
-.site-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.9rem 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.9rem;
-}
+  main {
+    flex: 1;
+    min-width: 0;
+  }
 
-.site-header nav {
-  display: flex;
-  gap: 1rem;
-}
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-25) var(--space-100);
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-90) 0;
+    border-bottom: var(--line-1) solid var(--border);
+    font-size: var(--font-90);
+  }
 
-.site-header .brand {
-  font-weight: 700;
-  color: var(--text);
-  text-decoration: none;
-  letter-spacing: 0.05em;
-}
+  .site-header nav {
+    display: flex;
+    gap: var(--space-100);
+  }
 
-.site-footer {
-  padding: 1.5rem 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  text-align: center;
-}
+  .site-header .brand {
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+    letter-spacing: var(--tracking-5);
+  }
 
-.primary {
-  display: inline-block;
-  justify-self: start;
-  padding: 0.6rem 1.2rem;
-  border-radius: 999px;
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  text-decoration: none;
-}
+  .site-footer {
+    padding: var(--space-150) 0;
+    color: var(--muted);
+    font-size: var(--font-80);
+    text-align: center;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  .primary {
+    display: inline-block;
+    justify-self: start;
+    padding: var(--space-60) var(--space-120);
+    border-radius: var(--radius-pill);
+    border: var(--line-1) solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  :focus-visible {
+    outline: var(--line-2) solid var(--accent);
+    outline-offset: var(--line-2);
+  }
 }

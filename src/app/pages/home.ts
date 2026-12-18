@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { APP_NAME, APP_TAGLINE } from '../shared/app-info';
-import { jstDate, MODES, QUESTIONS_PER_GAME, type ModeDef } from '../quiz/game';
+import { jstDate, MODES, QUESTIONS_PER_GAME, type ModeDef, type ModeId } from '../quiz/game';
 import { GameLauncher } from '../quiz/state/launcher';
 import { QuizStore } from '../quiz/state/store';
 
@@ -41,89 +41,27 @@ import { QuizStore } from '../quiz/state/store';
       }
     </section>
   `,
-  styles: `
-    .hero {
-      text-align: center;
-      padding: 1.5rem 0 0.5rem;
-    }
-    .eyebrow {
-      margin: 0;
-      color: var(--accent);
-      font-weight: 700;
-    }
-    h1 {
-      margin: 0.25rem 0 0.5rem;
-      font-size: clamp(1.9rem, 7vw, 2.8rem);
-      letter-spacing: 0.08em;
-    }
-    .lead {
-      margin: 0 auto;
-      max-width: 34rem;
-      color: var(--muted);
-    }
-    .error {
-      padding: 0.75rem 1rem;
-      border-radius: 10px;
-      background: var(--ng-bg);
-      color: var(--ng);
-    }
-    .modes {
-      display: grid;
-      gap: 0.75rem;
-      grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-      margin: 1.5rem 0;
-    }
-    .mode {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-      text-align: left;
-      padding: 1rem 1.1rem;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font: inherit;
-      cursor: pointer;
-    }
-    .mode.daily {
-      border-color: var(--accent);
-    }
-    .mode:not(:disabled):hover,
-    .mode:focus-visible {
-      border-color: var(--accent);
-    }
-    .mode:disabled {
-      cursor: progress;
-    }
-    .mode-name {
-      font-weight: 700;
-      font-size: 1.1rem;
-    }
-    .mode-desc {
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-    .status {
-      font-size: 0.8rem;
-      color: var(--accent);
-    }
-  `,
+  styleUrl: './home.css',
 })
 export class HomePage {
-  protected readonly launcher = inject(GameLauncher);
-  private readonly store = inject(QuizStore);
-  protected readonly modes = MODES;
-  protected readonly name = APP_NAME;
-  protected readonly tagline = APP_TAGLINE;
-  protected readonly perGame = QUESTIONS_PER_GAME;
+  readonly launcher = inject(GameLauncher);
+  readonly store = inject(QuizStore);
+  readonly modes = MODES;
+  readonly name = APP_NAME;
+  readonly tagline = APP_TAGLINE;
+  readonly perGame = QUESTIONS_PER_GAME;
 
-  protected status(m: ModeDef): string | null {
-    if (m.id === 'daily') {
-      const r = this.store.dailyResult(jstDate(new Date()));
-      return r === null ? null : `今日は ${r} / ${this.perGame} 問正解`;
-    }
-    const b = this.store.best(m.id);
+  status(m: ModeDef): string | null {
+    return m.id === 'daily' ? this.dailyStatus() : this.bestStatus(m.id);
+  }
+
+  dailyStatus(): string | null {
+    const r = this.store.dailyResult(jstDate(new Date()));
+    return r === null ? null : `今日は ${r} / ${this.perGame} 問正解`;
+  }
+
+  bestStatus(mode: ModeId): string | null {
+    const b = this.store.best(mode);
     return b === null ? null : `自己ベスト ${b} / ${this.perGame}`;
   }
 }

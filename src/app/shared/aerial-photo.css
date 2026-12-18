@@ -1,0 +1,53 @@
+@layer components {
+  .aerial {
+    /* 3×3 枚の地理院タイル（1 枚 256px）を並べた大きさ */
+    --tiles-size: 768px;
+    --frame-height: 300px;
+    --marker-size: 22px;
+    --marker-offset: -11px;
+    --marker-color: #e60012;
+    --marker-halo: rgba(255, 255, 255, 0.9);
+    --caption-bg: rgba(255, 255, 255, 0.85);
+    --caption-text: #1f1e1d;
+    position: relative;
+    overflow: hidden;
+    margin: 0 0 var(--space-100);
+    height: var(--frame-height);
+    border-radius: var(--radius-12);
+    border: var(--line-1) solid var(--border);
+    background: var(--surface);
+  }
+  .layer {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--tiles-size);
+    height: var(--tiles-size);
+  }
+  img {
+    position: absolute;
+    display: block;
+  }
+  .marker {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--marker-size);
+    height: var(--marker-size);
+    margin: var(--marker-offset) 0 0 var(--marker-offset);
+    border: var(--line-3) solid var(--marker-color);
+    border-radius: 50%;
+    box-shadow: 0 0 0 var(--line-2) var(--marker-halo);
+  }
+  figcaption {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: var(--space-10) var(--space-50);
+    background: var(--caption-bg);
+    font-size: var(--font-70);
+  }
+  figcaption a {
+    color: var(--caption-text);
+  }
+}

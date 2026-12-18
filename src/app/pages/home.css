@@ -1,0 +1,71 @@
+@layer components {
+  .hero {
+    --hero-title: clamp(1.9rem, 7vw, 2.8rem);
+    --lead-width: 34rem;
+    text-align: center;
+    padding: var(--space-150) 0 var(--space-50);
+  }
+  .eyebrow {
+    margin: 0;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  h1 {
+    margin: var(--space-25) 0 var(--space-50);
+    font-size: var(--hero-title);
+    letter-spacing: var(--tracking-8);
+  }
+  .lead {
+    margin: 0 auto;
+    max-width: var(--lead-width);
+    color: var(--muted);
+  }
+  .error {
+    padding: var(--space-75) var(--space-100);
+    border-radius: var(--radius-10);
+    background: var(--ng-bg);
+    color: var(--ng);
+  }
+  .modes {
+    --mode-min-width: 15rem;
+    display: grid;
+    gap: var(--space-75);
+    grid-template-columns: repeat(auto-fit, minmax(var(--mode-min-width), 1fr));
+    margin: var(--space-150) 0;
+  }
+  .mode {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-35);
+    text-align: left;
+    padding: var(--space-100) var(--space-110);
+    border-radius: var(--radius-12);
+    border: var(--line-1) solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .mode.daily {
+    border-color: var(--accent);
+  }
+  .mode:not(:disabled):hover,
+  .mode:focus-visible {
+    border-color: var(--accent);
+  }
+  .mode:disabled {
+    cursor: progress;
+  }
+  .mode-name {
+    font-weight: 700;
+    font-size: var(--font-110);
+  }
+  .mode-desc {
+    color: var(--muted);
+    font-size: var(--font-90);
+  }
+  .status {
+    font-size: var(--font-80);
+    color: var(--accent);
+  }
+}

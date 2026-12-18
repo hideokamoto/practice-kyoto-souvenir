@@ -22,5 +22,5 @@ import { APP_NAME } from './shared/app-info';
   `,
 })
 export class App {
-  protected readonly name = APP_NAME;
+  readonly name = APP_NAME;
 }

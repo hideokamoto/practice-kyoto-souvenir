@@ -1,4 +1,4 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, Service, signal } from '@angular/core';
 import type { SourceMeta } from '../../data/types';
 import type { ModeId } from '../game';
 import type { Question } from '../question';
@@ -7,14 +7,20 @@ const KEY = 'kyoto-ikezu-quiz';
 const bestKey = (mode: ModeId) => `${KEY}:best:${mode}`;
 const dailyKey = (date: string) => `${KEY}:daily:${date}`;
 
-function read(key: string): number | null {
+function readRaw(key: string): string | null {
   try {
-    const raw = localStorage.getItem(key);
-    const n = raw === null ? NaN : Number(raw);
-    return Number.isFinite(n) ? n : null;
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
+}
+
+function finiteOrNull(n: number): number | null {
+  return Number.isFinite(n) ? n : null;
+}
+
+function read(key: string): number | null {
+  return finiteOrNull(Number(readRaw(key) ?? NaN));
 }
 
 function write(key: string, value: number): void {
@@ -25,7 +31,16 @@ function write(key: string, value: number): void {
   }
 }
 
-@Injectable({ providedIn: 'root' })
+function unanswered(questions: Question[]): null[] {
+  return questions.map(() => null);
+}
+
+/** 自己ベストを更新する得点か（まだ記録が無ければ更新）。 */
+function beats(score: number, prev: number | null): boolean {
+  return prev === null || score > prev;
+}
+
+@Service()
 export class QuizStore {
   readonly mode = signal<ModeId | null>(null);
   readonly date = signal<string>('');
@@ -48,22 +63,15 @@ export class QuizStore {
     this.mode.set(mode);
     this.sources.set(sources);
     this.date.set(date);
-    this.questions.set(questions);
-    this.answers.set(questions.map(() => null));
-    this.index.set(0);
+    this.loadQuestions(questions);
   }
 
   answer(choice: number): void {
-    if (this.currentAnswer() !== null) return;
-    const i = this.index();
-    this.answers.update((xs) => xs.map((a, k) => (k === i ? choice : a)));
-    if (this.finished()) this.save();
+    if (this.currentAnswer() === null) this.record(choice);
   }
 
   next(): boolean {
-    if (this.index() >= this.questions().length - 1) return false;
-    this.index.update((i) => i + 1);
-    return true;
+    return this.hasNext() && this.advance();
   }
 
   sourcesOf(q: Question): SourceMeta[] {
@@ -78,13 +86,50 @@ export class QuizStore {
     return read(dailyKey(date));
   }
 
-  private save(): void {
-    const mode = this.mode();
-    if (!mode) return;
-    const prev = read(bestKey(mode));
-    if (prev === null || this.score() > prev) write(bestKey(mode), this.score());
-    if (mode === 'daily' && read(dailyKey(this.date())) === null) {
-      write(dailyKey(this.date()), this.score());
-    }
+  private loadQuestions(questions: Question[]): void {
+    this.questions.set(questions);
+    this.answers.set(unanswered(questions));
+    this.index.set(0);
+  }
+
+  private record(choice: number): void {
+    const i = this.index();
+    this.answers.update((xs) => xs.map((a, k) => (k === i ? choice : a)));
+    this.saveIfFinished();
+  }
+
+  private saveIfFinished(): void {
+    if (this.finished()) this.save(this.mode());
+  }
+
+  private hasNext(): boolean {
+    return this.index() < this.questions().length - 1;
+  }
+
+  private advance(): true {
+    this.index.update((i) => i + 1);
+    return true;
+  }
+
+  private save(mode: ModeId | null): void {
+    if (mode) this.saveFor(mode);
+  }
+
+  private saveFor(mode: ModeId): void {
+    this.saveBest(mode);
+    this.saveDaily(mode);
+  }
+
+  private saveBest(mode: ModeId): void {
+    if (beats(this.score(), read(bestKey(mode)))) write(bestKey(mode), this.score());
+  }
+
+  /** 今日の5問は、その日の最初の結果だけを残す。 */
+  private saveDaily(mode: ModeId): void {
+    if (mode === 'daily' && read(dailyKey(this.date())) === null) this.saveDailyScore();
+  }
+
+  private saveDailyScore(): void {
+    write(dailyKey(this.date()), this.score());
   }
 }
