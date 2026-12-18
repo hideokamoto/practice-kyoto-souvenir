@@ -9,16 +9,40 @@ export function defineTemplate<E>(t: Template<E>): Template<E> {
   return t;
 }
 
+/** 計算済みの値を、元のオブジェクトをキーに覚えておく。 */
+class ObjectMemo<K extends object, R> {
+  private readonly cache = new WeakMap<K, R>();
+
+  constructor(private readonly fn: (k: K) => R) {}
+
+  get(k: K): R {
+    return this.cache.has(k) ? this.cache.get(k)! : this.compute(k);
+  }
+
+  private compute(k: K): R {
+    const value = this.fn(k);
+    this.cache.set(k, value);
+    return value;
+  }
+}
+
 /**
  * 元データのオブジェクトごとに 1 回だけ計算して覚えておく（データは読み込み後に変わらない）。
  * 全件の伏せ字処理のような重い計算を、出題のたびにやり直さないために使う。
  */
 export function memoByObject<K extends object, R>(fn: (k: K) => R): (k: K) => R {
-  const cache = new WeakMap<K, R>();
-  return (k) => {
-    if (!cache.has(k)) cache.set(k, fn(k));
-    return cache.get(k)!;
-  };
+  const memo = new ObjectMemo(fn);
+  return (k) => memo.get(k);
+}
+
+/** 問題の対象と、正解・出典（どのテンプレートでも同じ形） */
+export function baseSpec(template: string, key: string, answer: string, sources: string[]) {
+  return { template, key, answer, sources };
+}
+
+/** v が min 以上 max 以下か */
+export function inRange(v: number, min: number, max: number): boolean {
+  return v >= min && v <= max;
 }
 
 export function fmtNumber(n: number): string {
@@ -42,6 +66,30 @@ export function describePrompt(quote: string, noun: string): string {
 export const KANJI_ONLY = /^[一-鿿々ヶ]+$/;
 
 const len = (s: string) => [...s].length;
+const lenDiff = (k: string, answer: string) => Math.abs(len(k) - len(answer));
+/** 頭の文字が正解と同じ読みを前にする並べ方 */
+const sameHeadFirst = (answer: string) => (a: string, b: string) =>
+  Number(b[0] === answer[0]) - Number(a[0] === answer[0]);
+
+type KanaDistractors = (answer: string, pool: readonly string[], rng: Rng) => string[];
+
+const KANA_DISTRACTORS: Record<Level, KanaDistractors> = {
+  easy: (answer, pool, rng) =>
+    shuffle(
+      pool.filter((k) => lenDiff(k, answer) >= 2),
+      rng,
+    ),
+  normal: (answer, pool, rng) =>
+    pool
+      .map((k) => ({ k, d: lenDiff(k, answer) + rng() * 0.5 }))
+      .sort((a, b) => a.d - b.d)
+      .map((x) => x.k),
+  hard: (answer, pool, rng) =>
+    shuffle(
+      pool.filter((k) => lenDiff(k, answer) <= 1),
+      rng,
+    ).sort(sameHeadFirst(answer)),
+};
 
 /**
  * 読みの誤答候補。かんたんは文字数が 2 以上違う読み、ふつうは文字数が近いものから
@@ -53,20 +101,5 @@ export function kanaDistractors(
   level: Level,
   rng: Rng,
 ): string[] {
-  const diff = (k: string) => Math.abs(len(k) - len(answer));
-  if (level === 'easy')
-    return shuffle(
-      pool.filter((k) => diff(k) >= 2),
-      rng,
-    );
-  if (level === 'hard') {
-    return shuffle(
-      pool.filter((k) => diff(k) <= 1),
-      rng,
-    ).sort((a, b) => Number(b[0] === answer[0]) - Number(a[0] === answer[0]));
-  }
-  return pool
-    .map((k) => ({ k, d: diff(k) + rng() * 0.5 }))
-    .sort((a, b) => a.d - b.d)
-    .map((x) => x.k);
+  return KANA_DISTRACTORS[level](answer, pool, rng);
 }
